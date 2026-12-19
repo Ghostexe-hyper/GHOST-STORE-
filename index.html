@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ghost Game Store</title>
+<meta name="claude:search" content="Ghost Game Store is an all-black dashboard style game launcher with a sidebar, stat tiles and a grid of covers. It lists the owner's own HTML games, which play inside the app, and Android APK games with download links. Also called a game library or app store.">
+<style>
+/* Layout: black-on-black dashboard. Left sidebar (top bar on phones), stat strip, featured panel, game grid. */
+:root{--bg:#000;--s1:#080808;--s2:#101010;--s3:#171717;--line:#1c1c1c;--line2:#2a2a2a;--fg:#ededed;--mute:#7c7c7c;--dim:#4a4a4a;--accent:#8aa8ff;--good:#6fd6a4;
+--display:'Rajdhani','Arial Narrow',sans-serif;--body:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.app{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--s1);border-bottom:1px solid var(--line);padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:8px}
+.logo{font:700 24px var(--display);letter-spacing:.2em;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.logo i{width:26px;height:26px;border:1px solid var(--line2);background:var(--s3);display:grid;place-items:center;font-style:normal;font-size:15px;border-radius:5px}
+.logo small{font:500 10px var(--mono);letter-spacing:.12em;color:var(--dim);margin-left:auto}
+nav{display:flex;gap:6px;overflow-x:auto}
+nav button{display:flex;align-items:center;gap:10px;background:none;border:1px solid transparent;color:var(--mute);font:500 13px var(--body);padding:8px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;text-align:left}
+nav button b{margin-left:auto;font:500 11px var(--mono);color:var(--dim)}
+nav button:hover{background:var(--s2);color:var(--fg)}
+nav button[aria-selected=true]{background:var(--s3);border-color:var(--line2);color:var(--fg)}
+.admin{display:none;font:500 11px var(--mono);color:var(--dim);letter-spacing:.06em}
+.admin span{color:var(--good)}
+main{padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-width:0}
+@media(min-width:860px){
+ .app{grid-template-columns:230px minmax(0,1fr)}
+ aside{top:0;height:100vh;border-bottom:0;border-right:1px solid var(--line);padding:22px 16px;gap:22px}
+ nav{flex-direction:column}
+ .admin{display:block;margin-top:auto}
+ main{padding:26px 32px 50px}
+}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.top h1{font:700 30px var(--display);letter-spacing:.1em;text-transform:uppercase;margin:0;flex:1;min-width:120px}
+.search{background:var(--s1);border:1px solid var(--line2);color:var(--fg);padding:9px 14px;border-radius:8px;font:inherit;min-width:0;width:min(260px,100%)}
+.search:focus,button:focus-visible,a:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:16px}
+.stat{background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat span{font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.stat b{display:block;font:700 28px/1.1 var(--display);margin-top:4px;font-variant-numeric:tabular-nums}
+.feat{margin-top:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;min-height:260px;display:grid;background:var(--s1)}
+.cover{background:linear-gradient(140deg,hsl(var(--h) 35% 17%),#030303 75%)}
+.feat .art{position:absolute;inset:0}
+.art::after,.cover::after{content:attr(data-ini);position:absolute;right:-1%;bottom:-20%;font:700 250px/1 var(--display);color:rgba(255,255,255,.05);pointer-events:none}
+.feat .txt{position:relative;padding:24px;display:flex;flex-direction:column;gap:10px;justify-content:flex-end;background:linear-gradient(0deg,rgba(0,0,0,.8),transparent 75%)}
+.label{font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.feat h2{font:700 clamp(32px,6vw,54px)/1 var(--display);margin:0;letter-spacing:.04em;text-transform:uppercase;text-wrap:balance}
+.feat p{margin:0;max-width:54ch;color:#bdbdbd}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--fg);color:#000;border:0;border-radius:8px;padding:11px 20px;font:600 13px var(--body);cursor:pointer;text-decoration:none}
+.btn:hover{background:#fff}
+.btn.ghost{background:var(--s3);color:var(--fg);border:1px solid var(--line2)}
+.btn.ghost:hover{background:#202020}
+.btn[aria-disabled=true]{opacity:.35;pointer-events:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+h3.sec{font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin:28px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:10px;overflow:hidden;text-align:left;color:inherit;cursor:pointer;padding:0;font:inherit;display:flex;flex-direction:column;min-width:0;transition:border-color .15s,background .15s}
+.card:hover{border-color:var(--line2);background:var(--s2)}
+.card .cover{aspect-ratio:4/5;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:12px}
+.card .cover::after{font-size:140px}
+.card .cover b{position:relative;font:700 22px/1.05 var(--display);text-transform:uppercase;letter-spacing:.05em;text-wrap:balance}
+.meta{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px}
+.meta strong{font-weight:600;font-size:13px}
+.meta span{color:var(--mute);font-size:12px}
+.pill{font:500 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;border-radius:4px;align-self:flex-start;margin-top:4px;border:1px solid var(--line2);color:var(--mute)}
+.pill.apk{color:var(--good);border-color:#1f3a2e}
+.pill.html{color:var(--accent);border-color:#25304f}
+.empty{color:var(--mute);padding:30px 0}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.8);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.panel{background:var(--s1);width:min(700px,100%);max-height:92%;overflow:auto;border-radius:16px 16px 0 0;border:1px solid var(--line2)}
+@media(min-width:760px){.sheet{align-items:center}.panel{border-radius:14px}}
+.panel .topc{height:160px;position:relative}
+.panel .topc::after{font-size:200px}
+.panel .body{padding:20px 22px 26px;display:flex;flex-direction:column;gap:12px}
+.panel h3{font:700 34px/1 var(--display);margin:0;text-transform:uppercase;letter-spacing:.05em}
+.panel p{margin:0;color:#bdbdbd}
+.x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line2);background:rgba(0,0,0,.6);color:#fff;font-size:18px;cursor:pointer;z-index:1}
+.note{font-size:12px;color:var(--mute)}
+.player{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+.player[hidden]{display:none}
+.pb{display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--s1);border-bottom:1px solid var(--line)}
+.pb strong{font:700 17px var(--display);letter-spacing:.1em;text-transform:uppercase;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player iframe{flex:1;border:0;width:100%;background:#000}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+
+/* Glow layer */
+:root{--g1:109,141,255;--g2:180,109,255}
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+body{background:radial-gradient(900px 500px at 85% -5%,rgba(var(--g1),.13),transparent 60%),radial-gradient(700px 450px at 0% 105%,rgba(var(--g2),.10),transparent 60%),#000;background-attachment:fixed}
+.logo i{border-color:rgba(var(--g1),.7);background:#07091a;box-shadow:0 0 14px rgba(var(--g1),.7),inset 0 0 8px rgba(var(--g1),.35);color:#cfdcff;text-shadow:0 0 8px rgba(var(--g1),1)}
+.logo{text-shadow:0 0 16px rgba(var(--g1),.55)}
+aside{background:rgba(5,5,10,.85);box-shadow:inset -1px 0 0 rgba(var(--g1),.12)}
+nav button[aria-selected=true]{background:linear-gradient(90deg,rgba(var(--g1),.18),rgba(var(--g1),.03));border-color:rgba(var(--g1),.55);box-shadow:0 0 16px rgba(var(--g1),.25),inset 0 0 12px rgba(var(--g1),.08);text-shadow:0 0 8px rgba(var(--g1),.7)}
+nav button:hover{box-shadow:0 0 12px rgba(var(--g1),.15)}
+.admin span{text-shadow:0 0 8px var(--good)}
+.top h1{text-shadow:0 0 18px rgba(var(--g1),.6)}
+.search:focus{border-color:rgba(var(--g1),.8);box-shadow:0 0 16px rgba(var(--g1),.35);outline:0}
+.stat{position:relative;border-color:rgba(var(--g1),.25);background:linear-gradient(180deg,rgba(var(--g1),.07),#050505);box-shadow:0 0 18px rgba(var(--g1),.08)}
+.stat::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--g1),1),transparent);box-shadow:0 0 10px rgba(var(--g1),.9)}
+.stat b{color:#fff;text-shadow:0 0 14px rgba(var(--g1),.9),0 0 30px rgba(var(--g1),.4)}
+.feat{border:1px solid transparent;background:linear-gradient(#030303,#030303) padding-box,conic-gradient(from var(--ang),rgba(var(--g1),.9),rgba(var(--g2),.9),rgba(var(--g1),.1) 45%,rgba(var(--g1),.9)) border-box;animation:spin 8s linear infinite;box-shadow:0 0 34px rgba(var(--g1),.25),0 0 80px rgba(var(--g2),.12)}
+@keyframes spin{to{--ang:360deg}}
+.feat h2{text-shadow:0 0 22px rgba(var(--g1),.7)}
+.btn{background:#fff;box-shadow:0 0 18px rgba(var(--g1),.55),0 0 2px #fff}
+.btn:hover{box-shadow:0 0 28px rgba(var(--g1),.9)}
+.btn.ghost{background:rgba(var(--g1),.08);box-shadow:none;border-color:rgba(var(--g1),.4)}
+.btn.ghost:hover{box-shadow:0 0 18px rgba(var(--g1),.45)}
+h3.sec{color:#aab6d8;text-shadow:0 0 10px rgba(var(--g1),.6)}
+.card{border-color:#1d2033;background:#06060c}
+.card:hover{transform:translateY(-4px);border-color:hsl(var(--h) 85% 62%/.9);box-shadow:0 0 22px hsl(var(--h) 85% 55%/.5),0 0 60px hsl(var(--h) 85% 55%/.2);background:#090912}
+.card .cover{background:linear-gradient(140deg,hsl(var(--h) 55% 24%),#02020a 78%)}
+.card .cover b{text-shadow:0 0 14px hsl(var(--h) 90% 65%/.8)}
+.pill.html{box-shadow:0 0 10px rgba(var(--g1),.3)}
+.pill.apk{box-shadow:0 0 10px rgba(111,214,164,.3)}
+.panel{border-color:rgba(var(--g1),.45);box-shadow:0 0 50px rgba(var(--g1),.25);background:#05050b}
+.panel h3{text-shadow:0 0 18px rgba(var(--g1),.7)}
+@media(prefers-reduced-motion:reduce){.feat{animation:none}}
+html,body{margin:0;background:#000}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Rajdhani:wght@600;700&display=swap">
+
+</head><body>
+<div class="app">
+ <aside>
+  <div class="logo"><i>G</i>Ghost<small>v1</small></div>
+  <nav id="tabs" role="tablist">
+   <button role="tab" data-t="all" aria-selected="true">Library <b id="n-all">0</b></button>
+   <button role="tab" data-t="html" aria-selected="false">HTML games <b id="n-html">0</b></button>
+   <button role="tab" data-t="apk" aria-selected="false">APK games <b id="n-apk">0</b></button>
+  </nav>
+  <div class="admin">Admin <span>●</span> Ghost</div>
+ </aside>
+ <main>
+  <div class="top"><h1 id="gh">Library</h1><input id="q" class="search" type="search" placeholder="Search games" aria-label="Search games"></div>
+  <div class="stats">
+   <div class="stat"><span>Total games</span><b id="s-all">0</b></div>
+   <div class="stat"><span>Play in app</span><b id="s-html">0</b></div>
+   <div class="stat"><span>Android APK</span><b id="s-apk">0</b></div>
+  </div>
+  <section class="feat" id="hero"></section>
+  <h3 class="sec">Games</h3>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>No games found.</div>
+ </main>
+</div>
+
+<div class="sheet" id="sheet" hidden><div class="panel" id="panel"></div></div>
+<div class="player" id="player" hidden>
+ <div class="pb"><strong id="pt"></strong><button class="btn ghost" id="pclose">Close</button></div>
+ <iframe id="pf" title="Game" sandbox="allow-scripts allow-same-origin allow-pointer-lock"></iframe>
+</div>
+
+<script>
+/* ADMIN: add each game as one entry here, then republish. HTML game: put the file in games/ and set file. APK game: set apk to the download link. */
+const GAMES=[
+ {id:'snake',title:'Neon Snake',type:'html',hue:215,tag:'Sample game',
+  desc:'Classic snake with swipe controls. Eat, grow, do not hit yourself. A sample so you can see how an HTML game looks in the store.',
+  file:'games/snake.html',apk:''},
+ {id:'coming',title:'Your APK game',type:'apk',hue:150,tag:'Coming soon',
+  desc:'Placeholder for an Android game. Add the download link of your APK and the Download button starts working.',
+  file:'',apk:''}
+];
+const $=s=>document.querySelector(s);let tab='all';
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const ini=g=>esc(g.title[0]);
+function cards(list){return list.map(g=>`<button class="card" data-id="${g.id}" style="--h:${g.hue}"><div class="cover" style="--h:${g.hue}" data-ini="${ini(g)}"><b>${esc(g.title)}</b></div><div class="meta"><strong>${esc(g.title)}</strong><span>${esc(g.tag||'')}</span><span class="pill ${g.type}">${g.type==='html'?'HTML':'APK'}</span></div></button>`).join('')}
+function render(){
+ const q=$('#q').value.trim().toLowerCase();
+ const nh=GAMES.filter(g=>g.type==='html').length,na=GAMES.filter(g=>g.type==='apk').length;
+ ['all','html','apk'].forEach(k=>{const n={all:GAMES.length,html:nh,apk:na}[k];$('#n-'+k).textContent=n;$('#s-'+k).textContent=n});
+ const list=GAMES.filter(g=>(tab==='all'||g.type===tab)&&g.title.toLowerCase().includes(q));
+ $('#grid').innerHTML=cards(list);$('#empty').hidden=list.length>0;
+ $('#gh').textContent={all:'Library',html:'HTML games',apk:'APK games'}[tab];
+ const f=GAMES[0];
+ $('#hero').innerHTML=`<div class="art cover" style="--h:${f.hue}" data-ini="${ini(f)}"></div><div class="txt"><span class="label">Featured</span><h2>${esc(f.title)}</h2><p>${esc(f.desc)}</p><div class="row"><button class="btn" data-id="${f.id}">View game</button></div></div>`;
+}
+function open_(id){
+ const g=GAMES.find(x=>x.id===id);if(!g)return;
+ const act=g.type==='html'
+  ?`<button class="btn" data-play="${g.id}">Play in app</button><a class="btn ghost" href="${esc(g.file)}" target="_blank" rel="noopener">Open HTML file</a>`
+  :`<a class="btn" ${g.apk?`href="${esc(g.apk)}" target="_blank" rel="noopener"`:'aria-disabled="true"'}>Download APK</a>`;
+ const note=g.type==='html'?'Play here in the app. "Open HTML file" opens the game in its own tab, where you can save it.':(g.apk?'Opens the download link. Allow installs from this source on your phone to install the APK.':'No APK link added yet.');
+ $('#panel').innerHTML=`<div class="topc cover" style="--h:${g.hue}" data-ini="${ini(g)}"><button class="x" data-close aria-label="Close">×</button></div><div class="body"><span class="pill ${g.type}">${g.type==='html'?'HTML game':'APK game'}</span><h3>${esc(g.title)}</h3><p>${esc(g.desc)}</p><div class="row">${act}</div><div class="note">${note}</div></div>`;
+ $('#sheet').hidden=false;
+}
+function play(id){const g=GAMES.find(x=>x.id===id);$('#pt').textContent=g.title;$('#pf').src=g.file;$('#player').hidden=false;$('#sheet').hidden=true}
+document.addEventListener('click',e=>{
+ const t=e.target;
+ const tabBtn=t.closest('#tabs button');if(tabBtn){tab=tabBtn.dataset.t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b===tabBtn));render();return}
+ const pl=t.closest('[data-play]');if(pl){play(pl.dataset.play);return}
+ const c=t.closest('[data-id]');if(c){open_(c.dataset.id);return}
+ if(t.closest('[data-close]')||t.id==='sheet'){$('#sheet').hidden=true}
+});
+$('#pclose').onclick=()=>{$('#player').hidden=true;$('#pf').src='about:blank'};
+$('#q').addEventListener('input',render);
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sheet').hidden=true;if(!$('#player').hidden)$('#pclose').click()}});
+render();
+</script>
+
+</body></html>

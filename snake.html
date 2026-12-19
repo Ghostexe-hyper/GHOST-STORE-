@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neon Snake</title>
+<style>
+html,body{margin:0;height:100%;background:#07080b;color:#e8ecf4;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#hud{display:flex;gap:24px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#8a93a6}
+#hud b{color:#fff;font-variant-numeric:tabular-nums}
+canvas{background:#0c0e13;border:1px solid #1d212b;max-width:92vw;max-height:70vh}
+#msg{height:20px;font-size:13px;color:#8a93a6}
+</style></head><body>
+<div id="hud"><span>Score <b id="s">0</b></span><span>Best <b id="b">0</b></span></div>
+<canvas id="c" width="360" height="360"></canvas>
+<div id="msg">Swipe or use arrow keys. Tap to start.</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),N=18,T=20;
+let snake,dir,next,food,score,best=0,timer,alive=false;
+function reset(){snake=[{x:9,y:9},{x:8,y:9},{x:7,y:9}];dir={x:1,y:0};next=dir;score=0;place();document.getElementById('s').textContent=0}
+function place(){do{food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(snake.some(p=>p.x==food.x&&p.y==food.y))}
+function draw(){x.fillStyle='#0c0e13';x.fillRect(0,0,360,360);
+x.fillStyle='#ff4d6d';x.fillRect(food.x*T+3,food.y*T+3,T-6,T-6);
+snake.forEach((p,i)=>{x.fillStyle=i?'#3b82f6':'#9cc2ff';x.fillRect(p.x*T+1,p.y*T+1,T-2,T-2)})}
+function tick(){dir=next;const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(p=>p.x==h.x&&p.y==h.y)){alive=false;clearInterval(timer);
+document.getElementById('msg').textContent='Game over. Tap to play again.';return}
+snake.unshift(h);if(h.x==food.x&&h.y==food.y){score++;best=Math.max(best,score);
+document.getElementById('s').textContent=score;document.getElementById('b').textContent=best;place()}else snake.pop();draw()}
+function start(){if(alive)return;reset();alive=true;document.getElementById('msg').textContent='';draw();timer=setInterval(tick,110)}
+function turn(nx,ny){if(nx==-dir.x&&ny==-dir.y)return;next={x:nx,y:ny}}
+addEventListener('keydown',e=>{const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(m){e.preventDefault();start();turn(...m)}});
+let t0;addEventListener('touchstart',e=>{t0=e.touches[0];start()},{passive:true});
+addEventListener('touchend',e=>{if(!t0)return;const t=e.changedTouches[0],dx=t.clientX-t0.clientX,dy=t.clientY-t0.clientY;
+if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;Math.abs(dx)>Math.abs(dy)?turn(dx>0?1:-1,0):turn(0,dy>0?1:-1)});
+addEventListener('mousedown',start);reset();draw();
+</script></body></html>
