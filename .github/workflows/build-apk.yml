@@ -1,0 +1,60 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Put store and games in www
+        run: |
+          mkdir -p www/games
+          cp index.html www/index.html
+          for f in *.html; do
+            if [ "$f" != "index.html" ]; then cp "$f" www/games/; fi
+          done
+
+      - name: Install packages
+        run: npm install
+
+      - name: Create Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../Ghost-Game-Store.apk
+
+      - name: Save APK in the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ghost-Game-Store
+          path: Ghost-Game-Store.apk
+
+      - name: Make a download link (Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Ghost Game Store build ${{ github.run_number }}
+          files: Ghost-Game-Store.apk
