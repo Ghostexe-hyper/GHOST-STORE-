@@ -43,6 +43,17 @@ jobs:
         run: |
           npx @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000'
 
+      - name: Force app icon
+        run: |
+          sudo apt-get install -y imagemagick >/dev/null 2>&1 || true
+          cd android/app/src/main/res
+          rm -rf mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n=${d%%:*}; s=${d##*:}
+            mkdir -p mipmap-$n
+            convert ../../../../../assets/icon-only.png -resize ${s}x${s} mipmap-$n/ic_launcher.png
+            cp mipmap-$n/ic_launcher.png mipmap-$n/ic_launcher_round.png
+          done
       - name: Use fixed signing key
         run: |
           mkdir -p ~/.android

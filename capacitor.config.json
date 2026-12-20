@@ -1,6 +1,1 @@
-{
-  "appId": "com.ghost.store",
-  "appName": "Ghost Game Store",
-  "webDir": "www",
-  "backgroundColor": "#000000"
-}
+{"appId":"com.ghost.store","appName":"Ghost Game Store","webDir":"www","backgroundColor":"#000000","server":{"url":"https://ghostexe-hyper.github.io/GHOST-STORE-/","androidScheme":"https"}}
