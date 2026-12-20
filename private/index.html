@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ghost Private</title>
+<style>
+:root{--line:#23232b;--fg:#f2f2f5;--dim:#8a8a95;--card:#0a0a0f;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#000;color:var(--fg);font-family:system-ui,Roboto,sans-serif}
+body{padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 40px}
+button,input{font:inherit}
+.top{display:flex;align-items:center;gap:12px;padding-left:54px;min-height:42px;margin-bottom:18px}
+.top h1{flex:1;margin:0;font-size:18px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.pill{background:none;border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:8px 14px;font-size:13px}
+#lock{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:9vh;text-align:center}
+.ring{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;border:1px solid #2c2c36;box-shadow:0 0 44px rgba(255,255,255,.09),inset 0 0 30px rgba(255,255,255,.04)}
+#lock h2{margin:4px 0 0;font-size:22px;font-weight:600}
+#lock p{margin:0;max-width:30ch;color:var(--dim);font-size:14px;line-height:1.5}
+#pw{width:min(100%,320px);background:#06060a;border:1px solid #2c2c36;border-radius:14px;color:var(--fg);padding:14px 16px;font-size:17px;text-align:center;outline:none}
+#pw:focus{border-color:#8a8a95;box-shadow:0 0 22px rgba(255,255,255,.12)}
+.go{width:min(100%,320px);border:0;border-radius:999px;background:#f2f2f5;color:#000;font-weight:700;padding:14px;font-size:16px;box-shadow:0 0 28px rgba(255,255,255,.25)}
+.go:disabled{opacity:.55}
+.rem{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:13px}
+#msg{min-height:18px;color:#ff6b81;font-size:14px}
+#vault{display:none}
+.card{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:12px;box-shadow:0 0 30px rgba(255,255,255,.04)}
+.cv{flex:none;width:88px;height:88px;border-radius:14px;background:#15151c center/cover no-repeat;display:grid;place-items:center;font-size:30px;font-weight:700;color:#555}
+.inf{flex:1;min-width:0}
+.inf b{display:block;font-size:17px;margin-bottom:4px;overflow-wrap:anywhere}
+.inf span{display:block;color:var(--dim);font-size:13px;line-height:1.4;margin-bottom:10px;overflow-wrap:anywhere}
+.pl{border:0;border-radius:999px;background:#f2f2f5;color:#000;font-weight:700;padding:9px 22px;font-size:14px}
+#empty{color:var(--dim);text-align:center;margin-top:40px;font-size:14px}
+#pl{position:fixed;inset:0;background:#000;z-index:50;display:none}
+#fr{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#cl{position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.6);color:#fff;font-size:20px;line-height:1;z-index:2}
+#ld{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:60;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:var(--dim);font-size:15px}
+.sp{width:34px;height:34px;border-radius:50%;border:2px solid #333;border-top-color:#fff;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+</style></head><body>
+<div class="top"><h1>Private</h1><button class="pill" id="lk" style="display:none">Lock</button></div>
+<div id="lock">
+ <div class="ring"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+ <h2>Private games</h2>
+ <p>Ye games sirf unke liye hain jinke paas key hai. Apni key yahan likho.</p>
+ <input id="pw" type="password" placeholder="Key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+ <label class="rem"><input type="checkbox" id="rm" checked> Is phone par yaad rakho</label>
+ <button class="go" id="ub">Unlock</button>
+ <div id="msg"></div>
+</div>
+<div id="vault"><div id="list"></div><div id="empty" style="display:none">Is key mein abhi koi game nahi hai.</div></div>
+<div id="pl"><iframe id="fr" allow="autoplay; fullscreen"></iframe><button id="cl" aria-label="Close">&#x2715;</button></div>
+<div id="ld"><div class="sp"></div><div id="lt">Loading</div></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var ENC=new TextEncoder(),DEC=new TextDecoder(),IT=100000,vault=null,pw='',cur='';
+function hex(u){return Array.prototype.map.call(u,function(b){return('0'+b.toString(16)).slice(-2)}).join('')}
+async function derive(p,salt){var k=await crypto.subtle.importKey('raw',ENC.encode(p),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:salt,iterations:IT,hash:'SHA-256'},k,384))}
+async function dec(buf,p){var u=new Uint8Array(buf);if(DEC.decode(u.slice(0,8))!=='Salted__')throw new Error('fmt');var d=await derive(p,u.slice(8,16));var key=await crypto.subtle.importKey('raw',d.slice(0,32),'AES-CBC',false,['decrypt']);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-CBC',iv:d.slice(32,48)},key,u.slice(16)))}
+async function vid(p){return hex((await derive(p,ENC.encode('ghostvid'))).slice(0,8))}
+async function getBuf(url,cb){var r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error('http '+r.status);var tot=+r.headers.get('content-length')||0;if(!r.body||!r.body.getReader)return r.arrayBuffer();var rd=r.body.getReader(),ch=[],got=0;for(;;){var x=await rd.read();if(x.done)break;ch.push(x.value);got+=x.value.length;if(cb&&tot)cb(got/tot)}var out=new Uint8Array(got),o=0;ch.forEach(function(c){out.set(c,o);o+=c.length});return out.buffer}
+function render(){
+ $('lock').style.display='none';$('vault').style.display='block';$('lk').style.display='';
+ var L=$('list');L.textContent='';var G=vault.games||[];$('empty').style.display=G.length?'none':'block';
+ G.forEach(function(g){
+  var c=document.createElement('div');c.className='card';
+  var im=document.createElement('div');im.className='cv';
+  if(g.cover)im.style.backgroundImage='url("'+g.cover+'")';else im.textContent=(g.title||'?').charAt(0);
+  var f=document.createElement('div');f.className='inf';
+  var t=document.createElement('b');t.textContent=g.title||'Game';f.appendChild(t);
+  if(g.desc){var d=document.createElement('span');d.textContent=g.desc;f.appendChild(d)}
+  var b=document.createElement('button');b.className='pl';b.textContent='Play';b.onclick=function(){play(g)};
+  f.appendChild(b);c.appendChild(im);c.appendChild(f);L.appendChild(c)})}
+async function unlock(p,remember,silent){
+ p=(p||'').trim();if(!p)return false;
+ var ub=$('ub');ub.disabled=true;if(!silent)$('msg').textContent='';
+ try{
+  var v=await vid(p),buf;
+  try{buf=await getBuf('v/'+v+'/m.enc')}catch(e){throw new Error('wrong')}
+  var m=JSON.parse(DEC.decode(await dec(buf,p)));
+  vault={id:v,games:m.games||[]};pw=p;
+  if(remember){try{localStorage.setItem('gh_pv',p)}catch(e){}}
+  render();return true
+ }catch(e){
+  if(!silent)$('msg').textContent='Key galat hai. Dobara try karo.';
+  return false
+ }finally{ub.disabled=false}}
+async function play(g){
+ $('ld').style.display='flex';$('lt').textContent='Loading';
+ try{
+  var buf=await getBuf('v/'+vault.id+'/'+g.id+'.enc',function(f){$('lt').textContent='Loading '+Math.round(f*100)+'%'});
+  $('lt').textContent='Opening';
+  var bytes=await dec(buf,pw);
+  cur=URL.createObjectURL(new Blob([bytes],{type:'text/html'}));
+  $('fr').src=cur;$('pl').style.display='block'
+ }catch(e){$('lt').textContent='Game nahi khul paya. Internet check karo.';await new Promise(function(r){setTimeout(r,1800)})}
+ $('ld').style.display='none'}
+function closeGame(){$('fr').src='about:blank';if(cur){URL.revokeObjectURL(cur);cur=''}$('pl').style.display='none'}
+$('cl').onclick=closeGame;
+$('ub').onclick=function(){unlock($('pw').value,$('rm').checked)};
+$('pw').onkeydown=function(e){if(e.key==='Enter')unlock($('pw').value,$('rm').checked)};
+$('lk').onclick=function(){try{localStorage.removeItem('gh_pv')}catch(e){}vault=null;pw='';$('pw').value='';$('vault').style.display='none';$('lk').style.display='none';$('lock').style.display='flex'};
+var s='';try{s=localStorage.getItem('gh_pv')||''}catch(e){}
+if(s)unlock(s,true,true).then(function(ok){if(!ok){try{localStorage.removeItem('gh_pv')}catch(e){}}});
+})();
+</script></body></html>

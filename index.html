@@ -117,4 +117,13 @@ render();
     else if(oldPlay){oldPlay(g);}
   };
 })();
+(function(){
+  if(document.getElementById('ghostlock'))return;
+  var b=document.createElement('button');
+  b.id='ghostlock';b.setAttribute('aria-label','Private');
+  b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  b.style.cssText='position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.72);color:#fff;display:grid;place-items:center;z-index:900;box-shadow:0 0 18px rgba(255,255,255,.18)';
+  b.onclick=function(){if(window.play)window.play({type:'html',file:'private/index.html'});};
+  document.body.appendChild(b);
+})();
 </script></body></html>

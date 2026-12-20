@@ -22,6 +22,7 @@ jobs:
         run: |
           mkdir -p www/games
           cp index.html www/index.html
+          cp -r private www/private
           for f in *.html; do [ "$f" = index.html ] || cp "$f" www/games/; done
       - uses: actions/upload-pages-artifact@v3
         with:
